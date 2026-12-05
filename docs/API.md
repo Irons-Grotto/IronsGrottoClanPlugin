@@ -169,11 +169,20 @@ name, an accomplishment label). One sync's burst of log items is one line ("X an
 
 ## `GET /api/plugin/v1/upgrade-path` (1.1.0)
 The member's next unlocks; `data` is null for an account that is not a ranked member (and for
-mains). `{ ranks: { current, next|null }, cohortSize, items: [{ name, image, itemId|null, owners,
+mains). `{ ranks: { previous|null, current, next|null }, cohortSize, items: [{ name, image, itemId|null, owners,
 share, points }] }`: the notable items most common among active ranked members whose points fall
-in the member's rank or the next one, that the member lacks. Most common first, fewer points first
+in the rank below the member's, their own or the next one (the rank below since 1.3.0, so the
+list also catches staples they skipped; `previous` names it), that the member lacks. Most common first, more points first
 on a tie, eight at most, empty with fewer than five members to compare with. A band's ownership is
-cached for an hour; the member's own items are read fresh.
+cached for an hour; the member's own items are read fresh. Items the member hid (below) are left
+out before the cut, so the list stays full.
+
+## `POST /api/plugin/v1/upgrade-path/hidden` (1.3.0)
+`{ "item": "<name>" }`, named as `/upgrade-path` sent it: takes the item off the member's next
+unlocks for good (`hidden_upgrade_items`; nothing un-hides one). `{ success: true }`, also when it
+was already hidden. 400 for anything that is not a notable item, 403 for an account that is not a
+clan member. The panel drops the row at once; a failed save (or a 404 from an older server) brings
+it back on the next refresh.
 
 ## Rate limits
 Token requests: 120/min per token, counted in memory per server instance (no network call). The

@@ -18,6 +18,9 @@ public class UpgradePath
 	@Data
 	public static class Ranks
 	{
+		/** The rank below; null at the bottom and from servers before 1.3.0. */
+		@Nullable
+		private String previous;
 		private String current;
 		@Nullable
 		private String next;

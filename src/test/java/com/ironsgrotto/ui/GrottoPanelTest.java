@@ -1,6 +1,7 @@
 package com.ironsgrotto.ui;
 
 import com.ironsgrotto.api.model.EventWinner;
+import com.ironsgrotto.api.model.UpgradePath;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -87,5 +88,22 @@ public class GrottoPanelTest
 		assertEquals("2d", GrottoPanel.ago("2026-09-30T11:00:00Z", now));
 		assertEquals("3w", GrottoPanel.ago("2026-09-10T12:00:00Z", now));
 		assertEquals("", GrottoPanel.ago("not a date", now));
+	}
+
+	@Test
+	public void unlockCaptionNamesTheBandsRanks()
+	{
+		UpgradePath.Ranks ranks = new UpgradePath.Ranks();
+		ranks.setPrevious("Cadet");
+		ranks.setCurrent("Lieutenant");
+		ranks.setNext("Proselyte");
+		assertEquals("Cadet, Lieutenant and Proselyte", GrottoPanel.bandRanks(ranks));
+
+		// The top of the ladder, and a server from before 1.3.0 (no previous).
+		ranks.setNext(null);
+		assertEquals("Cadet and Lieutenant", GrottoPanel.bandRanks(ranks));
+		ranks.setPrevious(null);
+		ranks.setNext("Proselyte");
+		assertEquals("Lieutenant and Proselyte", GrottoPanel.bandRanks(ranks));
 	}
 }

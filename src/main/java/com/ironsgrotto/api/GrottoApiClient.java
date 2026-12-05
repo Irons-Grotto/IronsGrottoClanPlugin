@@ -58,7 +58,7 @@ public class GrottoApiClient
 	 * Sent with every request. The server refuses releases older than its
 	 * minimum with 426, which the plugin shows as "please update".
 	 */
-	public static final String PLUGIN_VERSION = "1.2.1";
+	public static final String PLUGIN_VERSION = "1.3.0";
 
 	private final OkHttpClient http;
 	private final Gson gson;
@@ -167,6 +167,17 @@ public class GrottoApiClient
 		return getAsync(API_PREFIX + "/upgrade-path", identity, UpgradePath.class, null);
 	}
 
+	/**
+	 * Takes an item off the member's next unlocks for good. Named as
+	 * {@link #getUpgradePath} sent it. A 404 is an older server.
+	 */
+	public CompletableFuture<Void> hideUpgradeItem(AccountIdentity identity, String itemName)
+	{
+		JsonObject body = new JsonObject();
+		body.addProperty("item", itemName);
+		return postAsync(API_PREFIX + "/upgrade-path/hidden", identity, body, Void.class);
+	}
+
 	/** What the chat commands show for a member. Null data for a non-member; a 404 is an older server. */
 	public CompletableFuture<MemberCard> getMemberCard(AccountIdentity identity, String player)
 	{
@@ -267,6 +278,32 @@ public class GrottoApiClient
 			return future;
 		}
 
+		return enqueue(request, identity, responseType, candidateToken == null);
+	}
+
+	private <T> CompletableFuture<T> postAsync(String path, AccountIdentity identity, Object body, Type responseType)
+	{
+		Request request;
+
+		try
+		{
+			request = requestBuilder(path, identity).post(RequestBody.create(JSON, gson.toJson(body))).build();
+		}
+		catch (ApiException e)
+		{
+			CompletableFuture<T> future = new CompletableFuture<>();
+			future.completeExceptionally(e);
+			return future;
+		}
+
+		return enqueue(request, identity, responseType, true);
+	}
+
+	private <T> CompletableFuture<T> enqueue(Request request, AccountIdentity identity, Type responseType,
+		boolean clearOnReject)
+	{
+		CompletableFuture<T> future = new CompletableFuture<>();
+
 		http.newCall(request).enqueue(new Callback()
 		{
 			@Override
@@ -280,7 +317,7 @@ public class GrottoApiClient
 			{
 				try (response)
 				{
-					future.complete(parse(response, identity, responseType, candidateToken == null));
+					future.complete(parse(response, identity, responseType, clearOnReject));
 				}
 				catch (ApiException e)
 				{
