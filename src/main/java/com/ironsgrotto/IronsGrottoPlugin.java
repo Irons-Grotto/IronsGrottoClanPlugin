@@ -206,6 +206,7 @@ public class IronsGrottoPlugin extends Plugin
 			}
 		});
 		panel.setOnTokenEntered(this::checkToken);
+		panel.setOnHideUnlock(this::hideUnlock);
 		tokens.open(getPluginDirectory().join("tokens.json"), gson);
 		tokens.setOnCleared(this::tokenRejected);
 		BufferedImage icon = ImageUtil.loadImageResource(getClass(), "panel_icon.png");
@@ -454,15 +455,7 @@ public class IronsGrottoPlugin extends Plugin
 
 		refreshEvents(identity);
 
-		// Non-members get null; an older server 404s. Either way, no section.
-		api.getUpgradePath(identity)
-			.thenAccept(path -> panel.showUpgradePath(path))
-			.exceptionally(error ->
-			{
-				log.debug("Could not load next unlocks", error);
-				panel.showUpgradePath(null);
-				return null;
-			});
+		refreshUpgradePath(identity);
 
 		// An older server has no news (404): the section stays hidden.
 		api.getNews(identity)
@@ -509,6 +502,42 @@ public class IronsGrottoPlugin extends Plugin
 			{
 				// The overlay keeps the last standings it had.
 				log.debug("Could not load clan events", error);
+				return null;
+			});
+	}
+
+	private void refreshUpgradePath(AccountIdentity identity)
+	{
+		// Non-members get null; an older server 404s. Either way, no section.
+		api.getUpgradePath(identity)
+			.thenAccept(path -> panel.showUpgradePath(path))
+			.exceptionally(error ->
+			{
+				log.debug("Could not load next unlocks", error);
+				panel.showUpgradePath(null);
+				return null;
+			});
+	}
+
+	/**
+	 * Saves a next unlock the member took off their list, then reloads the
+	 * list so it refills past the items the server already sent. The panel has
+	 * already dropped it. If this fails (or the server is older, a 404) it is
+	 * back on the next refresh, which is honest: it was not saved.
+	 */
+	private void hideUnlock(String itemName)
+	{
+		AccountIdentity identity = session.getIdentity();
+		if (identity == null || !tokens.has(identity))
+		{
+			log.info("Not saving hidden next unlock {}: no linked account", itemName);
+			return;
+		}
+		api.hideUpgradeItem(identity, itemName)
+			.thenRun(() -> refreshUpgradePath(identity))
+			.exceptionally(error ->
+			{
+				log.warn("Could not hide next unlock {}", itemName, error);
 				return null;
 			});
 	}

@@ -14,7 +14,11 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Cursor;
+import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.RenderingHints;
+import java.awt.BasicStroke;
+import java.awt.image.BufferedImage;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.text.NumberFormat;
@@ -22,16 +26,21 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -89,6 +98,15 @@ public class GrottoPanel extends PluginPanel
 	@Nullable
 	private String tokenPromptRsn;
 	private volatile Consumer<String> onTokenEntered = token -> { };
+	private volatile Consumer<String> onHideUnlock = item -> { };
+	/** The next unlocks on screen, less any hidden since. EDT only. */
+	@Nullable
+	private UpgradePath upgradePath;
+	/**
+	 * Hidden since login. Kept out of any list until the server's own list
+	 * leaves them out, so hiding two quickly can't bring the first back. EDT only.
+	 */
+	private final Set<String> hiddenUnlocks = new HashSet<>();
 
 	private static final int RECENT_LIMIT = 10;
 	private static final int PANEL_STANDINGS = 5;
@@ -98,6 +116,9 @@ public class GrottoPanel extends PluginPanel
 	/** Next unlocks shown; the server sends more. */
 	private static final int UNLOCK_ROWS = 5;
 	private static final int UNLOCK_ICON = 20;
+	private static final Color REMOVE_RED = new Color(224, 60, 60);
+	/** The font has no glyph for it, so the X is drawn. */
+	private static final Icon REMOVE_ICON = removeIcon();
 	/** News lines shown; the server sends more. */
 	private static final int NEWS_ROWS = 8;
 	/**
@@ -194,6 +215,7 @@ public class GrottoPanel extends PluginPanel
 			status("Log in to see your progress.");
 			accountSection.setVisible(false);
 			clanEvents = null;
+			hiddenUnlocks.clear();
 			eventSection.setVisible(false);
 			topLootSection.setVisible(false);
 			newsSection.setVisible(false);
@@ -210,6 +232,12 @@ public class GrottoPanel extends PluginPanel
 			lootTrackerLabel.setVisible(off);
 			revalidateAll();
 		});
+	}
+
+	/** Called with the name of a next unlock the member took off their list. */
+	public void setOnHideUnlock(Consumer<String> onHideUnlock)
+	{
+		this.onHideUnlock = onHideUnlock;
 	}
 
 	/** Called with a token the member pasted into the panel. */
@@ -661,31 +689,81 @@ public class GrottoPanel extends PluginPanel
 	{
 		onEdt(() ->
 		{
-			unlocksSection.clear("Next unlocks");
-			if (path == null || path.getItems().isEmpty())
-			{
-				unlocksSection.setVisible(false);
-				revalidateAll();
-				return;
-			}
-
-			String ranks = path.getRanks().getCurrent()
-				+ (path.getRanks().getNext() != null ? " and " + path.getRanks().getNext() : "");
-			JLabel caption = small("<html><div style='width:" + NEWS_TEXT_WIDTH + "px'>Most common among "
-				+ escape(ranks) + " members that you don't have yet</div></html>");
-			caption.setBorder(new EmptyBorder(0, 0, 4, 0));
-			unlocksSection.body().add(caption);
-
-			for (UpgradePath.Item item : path.getItems().subList(0, Math.min(UNLOCK_ROWS, path.getItems().size())))
-			{
-				unlocksSection.body().add(unlockRow(item));
-			}
-			unlocksSection.setVisible(true);
-			revalidateAll();
+			upgradePath = path;
+			renderUpgradePath();
 		});
 	}
 
-	private JPanel unlockRow(UpgradePath.Item item)
+	/**
+	 * Takes an item off the list at once; the next one the server sent moves
+	 * up. The plugin saves it and reloads, which refills the list.
+	 */
+	private void hideUnlock(UpgradePath.Item item)
+	{
+		if (upgradePath == null)
+		{
+			return;
+		}
+		hiddenUnlocks.add(item.getName());
+		renderUpgradePath();
+		onHideUnlock.accept(item.getName());
+	}
+
+	private void renderUpgradePath()
+	{
+		UpgradePath path = upgradePath;
+		List<UpgradePath.Item> items = new ArrayList<>();
+		if (path != null)
+		{
+			for (UpgradePath.Item candidate : path.getItems())
+			{
+				if (!hiddenUnlocks.contains(candidate.getName()))
+				{
+					items.add(candidate);
+				}
+			}
+		}
+		unlocksSection.clear("Next unlocks");
+		if (path == null || items.isEmpty())
+		{
+			unlocksSection.setVisible(false);
+			revalidateAll();
+			return;
+		}
+
+		String ranks = bandRanks(path.getRanks());
+		JLabel caption = small("<html><div style='width:" + NEWS_TEXT_WIDTH + "px'>Most common among "
+			+ escape(ranks) + " members that you don't have yet</div></html>");
+		caption.setBorder(new EmptyBorder(0, 0, 4, 0));
+		unlocksSection.body().add(caption);
+
+		for (UpgradePath.Item item : items.subList(0, Math.min(UNLOCK_ROWS, items.size())))
+		{
+			unlocksSection.body().add(unlockRow(item));
+		}
+		unlocksSection.setVisible(true);
+		revalidateAll();
+	}
+
+	/** "Cadet, Lieutenant and Proselyte": the ranks the server compared with. */
+	static String bandRanks(UpgradePath.Ranks ranks)
+	{
+		List<String> names = new ArrayList<>();
+		for (String name : new String[]{ranks.getPrevious(), ranks.getCurrent(), ranks.getNext()})
+		{
+			if (name != null)
+			{
+				names.add(name);
+			}
+		}
+		if (names.size() <= 1)
+		{
+			return names.isEmpty() ? "" : names.get(0);
+		}
+		return String.join(", ", names.subList(0, names.size() - 1)) + " and " + names.get(names.size() - 1);
+	}
+
+		private JPanel unlockRow(UpgradePath.Item item)
 	{
 		JPanel row = new JPanel(new BorderLayout(6, 1));
 		row.setOpaque(false);
@@ -694,14 +772,53 @@ public class GrottoPanel extends PluginPanel
 
 		JLabel icon = new JLabel();
 		icon.setPreferredSize(new Dimension(UNLOCK_ICON, UNLOCK_ICON));
+		// The sprite, kept for when the pointer leaves; null until it loads.
+		Icon[] sprite = new Icon[1];
+		boolean[] hovered = new boolean[1];
 		if (item.getItemId() != null)
 		{
 			// Item sprites are 36x32; shrunk to sit beside one line of text.
 			net.runelite.client.util.AsyncBufferedImage image = itemManager.getImage(item.getItemId());
 			image.onLoaded(() -> SwingUtilities.invokeLater(() ->
-				icon.setIcon(new javax.swing.ImageIcon(
-					net.runelite.client.util.ImageUtil.resizeImage(image, UNLOCK_ICON, UNLOCK_ICON, true)))));
+			{
+				sprite[0] = new ImageIcon(
+					net.runelite.client.util.ImageUtil.resizeImage(image, UNLOCK_ICON, UNLOCK_ICON, true));
+				if (!hovered[0])
+				{
+					icon.setIcon(sprite[0]);
+				}
+			}));
 		}
+		// Hovering the icon offers to take the item off the list, for good.
+		icon.setToolTipText("Remove from suggestions");
+		icon.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		icon.addMouseListener(new MouseAdapter()
+		{
+			@Override
+			public void mouseEntered(MouseEvent e)
+			{
+				hovered[0] = true;
+				icon.setIcon(REMOVE_ICON);
+			}
+
+			@Override
+			public void mouseExited(MouseEvent e)
+			{
+				hovered[0] = false;
+				icon.setIcon(sprite[0]);
+			}
+
+			// Released, not clicked: Swing drops a click if the pointer moves a
+			// pixel between press and release.
+			@Override
+			public void mouseReleased(MouseEvent e)
+			{
+				if (SwingUtilities.isLeftMouseButton(e) && icon.contains(e.getPoint()))
+				{
+					hideUnlock(item);
+				}
+			}
+		});
 		row.add(icon, BorderLayout.WEST);
 
 		JPanel middle = inline();
@@ -745,7 +862,6 @@ public class GrottoPanel extends PluginPanel
 			if (news == null || news.isEmpty())
 			{
 				newsSection.setVisible(false);
-			unlocksSection.setVisible(false);
 				revalidateAll();
 				return;
 			}
@@ -1127,6 +1243,23 @@ public class GrottoPanel extends PluginPanel
 	private static String escape(String text)
 	{
 		return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+	}
+
+	/** A red X on a dark red tile, the size of an unlock's sprite. */
+	private static Icon removeIcon()
+	{
+		BufferedImage image = new BufferedImage(UNLOCK_ICON, UNLOCK_ICON, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = image.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setColor(new Color(58, 30, 30));
+		g.fillRoundRect(0, 0, UNLOCK_ICON, UNLOCK_ICON, 4, 4);
+		g.setColor(REMOVE_RED);
+		g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		int inset = 5;
+		g.drawLine(inset, inset, UNLOCK_ICON - inset, UNLOCK_ICON - inset);
+		g.drawLine(UNLOCK_ICON - inset, inset, inset, UNLOCK_ICON - inset);
+		g.dispose();
+		return new ImageIcon(image);
 	}
 
 	private static void onEdt(Runnable runnable)
