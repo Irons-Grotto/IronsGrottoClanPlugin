@@ -88,6 +88,9 @@ Checked against the client jar and a real `~/.runelite/profiles2`.
   (`@Subscribe(priority = -1)`) and only ever deletes widgets when all of them are ours.
   Turning Temple off runs its cleanup, which deletes every widget on the log (ours too), so
   `CollectionLogButton` checks each tick while the log is open and puts itself back.
+- `Player.getModel()` is the character in its current pose, so `CharacterSync` waits for the idle pose.
+  Characters have no depth buffer: faces are painted by priority, then depth. The GLB carries each
+  face's priority (`_PRIORITY`) and the site paints in the same order (`lib/character/sort-faces.ts`).
 - Prefer `net.runelite.api.gameval.*` (`VarbitID`, `VarPlayerID`, `InterfaceID`) over the
   deprecated `Varbits`/`VarPlayer`. Game ids RuneLite doesn't name go in `progress/GameIds.java`.
 - A varbit named `*_DONE` or `*_COMPLETE` is not always 0/1. Karamja's Easy/Medium/Hard

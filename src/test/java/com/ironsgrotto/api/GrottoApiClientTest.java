@@ -1,6 +1,7 @@
 package com.ironsgrotto.api;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import com.ironsgrotto.IronsGrottoConfig;
 import com.ironsgrotto.api.model.MeResponse;
 import com.ironsgrotto.api.model.Registration;
@@ -72,6 +73,21 @@ public class GrottoApiClientTest
 		assertNull(me.getMember());
 		assertEquals("https://x/join", me.getJoinUrl());
 		assertEquals(120, me.getPolicy().getPanelRefreshSeconds());
+	}
+
+	@Test
+	public void putsTheCharacter() throws Exception
+	{
+		server.enqueue(new MockResponse().setBody("{\"success\":true,\"data\":{\"version\":\"abc\"}}"));
+		JsonObject character = new JsonObject();
+		character.addProperty("model", "Z2xURg==");
+
+		client.putCharacter(ACCOUNT, character).get();
+
+		RecordedRequest request = server.takeRequest();
+		assertEquals("PUT", request.getMethod());
+		assertEquals("/api/plugin/v1/character", request.getPath());
+		assertEquals(character, new Gson().fromJson(request.getBody().readUtf8(), JsonObject.class));
 	}
 
 	@Test

@@ -262,6 +262,12 @@ public class GrottoApiClient
 		}
 	}
 
+	/** The member's character, for their profile. A 404 is an older server. */
+	public CompletableFuture<Void> putCharacter(AccountIdentity identity, JsonObject character)
+	{
+		return sendAsync("PUT", API_PREFIX + "/character", identity, character, Void.class);
+	}
+
 	private <T> CompletableFuture<T> getAsync(String path, AccountIdentity identity, Type responseType,
 		@Nullable String candidateToken)
 	{
@@ -283,11 +289,17 @@ public class GrottoApiClient
 
 	private <T> CompletableFuture<T> postAsync(String path, AccountIdentity identity, Object body, Type responseType)
 	{
+		return sendAsync("POST", path, identity, body, responseType);
+	}
+
+	private <T> CompletableFuture<T> sendAsync(String method, String path, AccountIdentity identity, Object body,
+		Type responseType)
+	{
 		Request request;
 
 		try
 		{
-			request = requestBuilder(path, identity).post(RequestBody.create(JSON, gson.toJson(body))).build();
+			request = requestBuilder(path, identity).method(method, RequestBody.create(JSON, gson.toJson(body))).build();
 		}
 		catch (ApiException e)
 		{
