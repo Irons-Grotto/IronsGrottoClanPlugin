@@ -17,6 +17,7 @@ the game wins, and the older sources may only add to it.
 | Account type (game mode) | **Temple** (+ member's own answer) | — | The plugin doesn't send it yet |
 | Fire cape / blood torva / Dizana's quiver flags | **WikiSync** (CA *task ids*) | Stored-value floors | The plugin doesn't read CA task ids yet |
 | SOTW / BOTW standings | **Temple** (live, never stored) | — | — |
+| Character (3D model, pet, worn items) | **Plugin only** (when the member clicks the clan logo in the equipment tab) | — | One a member, replaced each time; public on their profile |
 | Event ledger (loot, kc, clog slot, pet) | **Plugin only** | — | Append-only; only for resolving events; members never read it directly |
 | Points, rank | **Derived**: `scoreStoredPlayer` over the stored record | Both paths rescore after writing | Same code path whichever source wrote |
 | Accomplishments / recent clogs feeds | **Derived** from the stored record | Both paths run `syncPlayerAccomplishments` | The feeds collapse first-sync bursts when they read |
@@ -31,6 +32,7 @@ member who stops using RuneLite isn't frozen.
 - **Standing-changing events**: new collection log slot (with its item id) or a pet → sent at once, and
   the panel refreshes when the server has it.
 - **The Grotto button** on the collection log: the full item list.
+- **The clan logo** in the equipment tab: the member's character. Never sent by itself.
 - **Clue completed**: that tier's count.
 - Nothing unchanged is re-sent. Developer-tools test events never touch progress.
 
