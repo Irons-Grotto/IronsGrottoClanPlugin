@@ -18,6 +18,8 @@ This plugin sends data about your account to the Irons Grotto server (ironsgrott
 3. Paste it into the Irons Grotto side panel.
 4. Open your collection log and press the Irons Grotto button (the clan crest) at the top, right of search. Do it
    again whenever you want the whole log re-read; new slots are recorded as you get them.
+5. To put your character on your clan profile, click the clan logo in your equipment tab. Click it
+   again whenever you change your gear.
 
 Each account needs its own token. Tokens are saved per account, and follow the account to other
 computers if you're signed in to RuneLite with profile sync on.

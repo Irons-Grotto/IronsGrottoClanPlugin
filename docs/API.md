@@ -184,6 +184,18 @@ was already hidden. 400 for anything that is not a notable item, 403 for an acco
 clan member. The panel drops the row at once; a failed save (or a 404 from an older server) brings
 it back on the next refresh.
 
+## `PUT /api/plugin/v1/character` (1.4.0)
+The member's character for their profile, sent only when they press the crest button on the
+equipment tab. Replaces the one before it.
+```json
+{ "model": "<GLB, base64>", "pet": "<GLB, base64>",
+  "equipment": [{ "slot": "head|cape|amulet|ammo|weapon|body|shield|legs|gloves|boots|ring", "id", "name" }] }
+```
+`pet` is left out when none is out. Each model is at most 512 KB before base64 (real ones run 30 to
+130 KB) and has to be what `GlbWriter` writes: the server reads it before storing it and answers 400
+if it can't. `data`: `{ version }`. 403 for an account that is not a clan member, 429 past six a
+minute. A 404 is an older server.
+
 ## Rate limits
 Token requests: 120/min per token, counted in memory per server instance (no network call). The
 public registration lookup: 30/min per address in Redis, failing open after 1s.

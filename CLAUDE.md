@@ -17,6 +17,8 @@ pitfalls); read it before touching those areas and add to it when you learn some
   - `outbox/` — durable, batched queue for ledger events.
   - `ledger/`, `tracker/` — event ledger: chat/loot trackers, kill↔loot linking.
   - `progress/` — account progress sync (skills, clog, CAs, diaries, quests, clues).
+  - `character/` — the equipment tab button and the character upload; `model/` turns a game model
+    into GLB (adapted from RuneProfile, see `THIRD_PARTY_LICENSES`).
   - `ui/` — side panel.
 - Game ids the plugin reads without a RuneLite name live in `progress/GameIds.java`.
 
