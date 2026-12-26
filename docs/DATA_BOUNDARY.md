@@ -32,7 +32,8 @@ member who stops using RuneLite isn't frozen.
 - **Standing-changing events**: new collection log slot (with its item id) or a pet → sent at once, and
   the panel refreshes when the server has it.
 - **The Grotto button** on the collection log: the full item list.
-- **The clan logo** in the equipment tab: the member's character. Never sent by itself.
+- **The clan logo** in the equipment tab: the member's character. Never sent by itself, and only
+  with the "Send my character" setting on (off by default; the first click asks).
 - **Clue completed**: that tier's count.
 - Nothing unchanged is re-sent. Developer-tools test events never touch progress.
 

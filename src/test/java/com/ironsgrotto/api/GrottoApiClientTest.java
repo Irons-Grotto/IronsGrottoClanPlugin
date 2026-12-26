@@ -28,6 +28,7 @@ public class GrottoApiClientTest
 	private MockWebServer server;
 	private GrottoApiClient client;
 	private MemoryTokenStore tokens;
+	private volatile boolean sendCharacter;
 
 	@Before
 	public void setUp() throws Exception
@@ -45,6 +46,12 @@ public class GrottoApiClientTest
 			public String apiBaseUrl()
 			{
 				return baseUrl;
+			}
+
+			@Override
+			public boolean sendCharacter()
+			{
+				return sendCharacter;
 			}
 		};
 
@@ -78,6 +85,7 @@ public class GrottoApiClientTest
 	@Test
 	public void putsTheCharacter() throws Exception
 	{
+		sendCharacter = true;
 		server.enqueue(new MockResponse().setBody("{\"success\":true,\"data\":{\"version\":\"abc\"}}"));
 		JsonObject character = new JsonObject();
 		character.addProperty("model", "Z2xURg==");
@@ -305,5 +313,14 @@ public class GrottoApiClientTest
 
 		assertEquals("", tokens.get(ACCOUNT));
 		assertTrue(reason[0].contains("revoked"));
+	}
+
+	@Test
+	public void theCharacterIsOnlySentWithTheSettingOn() throws Exception
+	{
+		assertFalse("off until the member turns it on", new IronsGrottoConfig() { }.sendCharacter());
+
+		assertTrue(client.putCharacter(ACCOUNT, new JsonObject()).isCompletedExceptionally());
+		assertEquals(0, server.getRequestCount());
 	}
 }

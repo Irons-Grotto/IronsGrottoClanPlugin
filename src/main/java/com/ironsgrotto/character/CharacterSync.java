@@ -29,6 +29,7 @@ import net.runelite.api.Player;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
 
@@ -39,7 +40,8 @@ import net.runelite.client.game.ItemManager;
  * The game hands over the model in whatever pose it is in, so this waits until
  * the character is standing still.
  *
- * ⚠️ Only ever from the member's click ({@link CharacterButton}).
+ * ⚠️ Only ever from the member's click ({@link CharacterButton}), and only once
+ * they have agreed to it ({@link CharacterConsent}).
  */
 @Slf4j
 @Singleton
@@ -72,6 +74,8 @@ public class CharacterSync
 	private final GrottoApiClient api;
 	private final ItemManager itemManager;
 	private final Gson gson;
+	private final ClientThread clientThread;
+	private final CharacterConsent consent;
 
 	/** Ticks left to stand still in; 0 when not waiting. Client thread only. */
 	private int waitTicks;
@@ -80,7 +84,7 @@ public class CharacterSync
 
 	@Inject
 	CharacterSync(Client client, AccountSession session, TokenStore tokens, GrottoApiClient api, ItemManager itemManager,
-		Gson gson)
+		Gson gson, ClientThread clientThread, CharacterConsent consent)
 	{
 		this.client = client;
 		this.session = session;
@@ -88,6 +92,8 @@ public class CharacterSync
 		this.api = api;
 		this.itemManager = itemManager;
 		this.gson = gson;
+		this.clientThread = clientThread;
+		this.consent = consent;
 	}
 
 	/** Called with a line for the member's chat about how the upload went. */
@@ -107,6 +113,11 @@ public class CharacterSync
 		if (!tokens.has(identity))
 		{
 			onMessage.accept("Link your account in the Irons Grotto side panel first.");
+			return;
+		}
+		if (!consent.isGiven())
+		{
+			consent.ask(() -> clientThread.invokeLater(this::request));
 			return;
 		}
 		if (waitTicks > 0 || sending)

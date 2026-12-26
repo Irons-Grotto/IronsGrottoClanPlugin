@@ -262,9 +262,16 @@ public class GrottoApiClient
 		}
 	}
 
-	/** The member's character, for their profile. A 404 is an older server. */
+	/**
+	 * The member's character, for their profile. A 404 is an older server.
+	 * Opt-in: nothing is sent unless the "Send my character" setting is on.
+	 */
 	public CompletableFuture<Void> putCharacter(AccountIdentity identity, JsonObject character)
 	{
+		if (!config.sendCharacter())
+		{
+			return CompletableFuture.failedFuture(new IllegalStateException("Send my character is off"));
+		}
 		return sendAsync("PUT", API_PREFIX + "/character", identity, character, Void.class);
 	}
 

@@ -121,8 +121,9 @@ Checked against the client jar and a real `~/.runelite/profiles2`.
   returns `~/.runelite/plugin-data/<internalName>/`; `legacyDataDirectory` moves an old
   `~/.runelite/<dir>` there on first run if the new one doesn't exist. Tests build one with
   `Filepath.Unchecked.getRooted(tempDir)`.
-- The Hub manifest's `warning` lists what the plugin sends (`docs/PLUGIN_HUB.md`). Sending
-  something new means updating it in the same release.
+- **Sending something new is opt-in**: a setting, off by default, with the reviewers' `warning`,
+  checked in the API method that sends it. Don't edit the Hub manifest's `warning` for it
+  (`docs/PLUGIN_HUB.md`).
 
 ## Local development
 - Setup: Postgres 16 in Docker (`grotto`/`grotto`, :5432), then `yarn dev` in the backend's
