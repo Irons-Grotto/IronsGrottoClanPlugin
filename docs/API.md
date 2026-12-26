@@ -186,7 +186,7 @@ it back on the next refresh.
 
 ## `PUT /api/plugin/v1/character` (1.4.0)
 The member's character for their profile, sent only when they press the crest button on the
-equipment tab. Replaces the one before it.
+equipment tab with "Send my character" on (off by default). Replaces the one before it.
 ```json
 { "model": "<GLB, base64>", "pet": "<GLB, base64>",
   "equipment": [{ "slot": "head|cape|amulet|ammo|weapon|body|shield|legs|gloves|boots|ring", "id", "name" }] }

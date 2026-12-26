@@ -8,13 +8,17 @@ of this repo. Their CI builds that commit; a maintainer reviews it and merges.
 ```
 repository=https://github.com/Irons-Grotto/IronsGrottoClanPlugin.git
 commit=<full 40-character sha of the release commit on main>
-warning=This plugin submits your IP address, RSN, account hash, levels and XP, collection log, quests, diaries, combat achievements, clue counts, loot, kill counts, pets, and your character model and worn equipment to the Irons Grotto clan server, a 3rd-party server not controlled or verified by the RuneLite developers.
+warning=This plugin submits your IP address, RSN, account hash, levels and XP, collection log, quests, diaries, combat achievements, clue counts, loot, kill counts, and pets to the Irons Grotto clan server, a 3rd-party server not controlled or verified by the RuneLite developers.
 ```
 - `warning` is shown to a member before the plugin is enabled. Hub reviewers ask for it on any
   plugin that talks to a 3rd-party server
   ([example](https://github.com/runelite/plugin-hub/pull/16726#issuecomment-5822984155)). It
   lives in the manifest, not `runelite-plugin.properties` (the packager rejects unknown keys
-  there). **Keep it true:** anything new the plugin sends gets added here in the same release.
+  there). **It is only shown on install**, so it can't be
+  changed to cover new data: reviewers refuse that (#23076). Anything new the plugin sends needs
+  its own setting instead, off by default, with the reviewers' `warning` text, checked at the top
+  of the API method that sends it (`sendCharacter` is the example). The button that uses it can
+  ask and turn it on (`CharacterConsent`).
 - `scripts/hub-check.sh` reads the block above, so keep it as three lines in that order.
 
 ## This repo's side

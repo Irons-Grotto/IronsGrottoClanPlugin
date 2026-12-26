@@ -13,6 +13,9 @@ public interface IronsGrottoConfig extends Config
 {
 	String GROUP = "ironsgrotto";
 	String DEFAULT_API_BASE_URL = "https://ironsgrotto.xyz";
+	String SEND_CHARACTER_KEY = "sendCharacter";
+	/** The Plugin Hub reviewers' wording for opt-in uploads (runelite/plugin-hub#16809). Don't reword it. */
+	String SEND_CHARACTER_WARNING = "This feature submits your IP address and various account data to a 3rd-party server not controlled or verified by Runelite developers.";
 
 	@ConfigSection(
 		name = "Notifications",
@@ -35,6 +38,18 @@ public interface IronsGrottoConfig extends Config
 		closedByDefault = true
 	)
 	String advancedSection = "advanced";
+
+	@ConfigItem(
+		keyName = SEND_CHARACTER_KEY,
+		name = "Send my character",
+		description = "Lets the clan logo in your equipment tab put your character and worn equipment on your clan profile",
+		warning = SEND_CHARACTER_WARNING,
+		position = 0
+	)
+	default boolean sendCharacter()
+	{
+		return false;
+	}
 
 	@ConfigItem(
 		keyName = "chatFeedback",
