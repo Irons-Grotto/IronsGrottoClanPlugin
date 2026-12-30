@@ -94,13 +94,20 @@ standings: [{ position, playerName, gained }] (top 5), standingsUnavailable } | 
 next: { …summary } | null }`
 
 ## `GET /api/plugin/v1/member-card?player=NAME`
-What `!rank`, `!wins` and `!showcase` show. The viewer's client looks up the sender, so this takes a
+What `!rank`, `!wins`, `!showcase` and `!rarest` show. The viewer's client looks up the sender, so this takes a
 name, not the token's account. `data` is null unless `NAME` is an active member. `{ playerName, rank,
-rankLabel, points, nextRankThreshold|null, leaderboardPosition|null, wins, showcase: [{ name, itemId }] }`. `rank` is the rank
+rankLabel, points, nextRankThreshold|null, leaderboardPosition|null, wins, showcase: [{ name, itemId }],
+rarest: [{ name, itemId }] }`. `rank` is the rank
 id (it names the icon), `rankLabel` is what members call it. `nextRankThreshold` is null at the top
 of the ladder and for mains. `leaderboardPosition` is the member's place by points among ranked
-members, sent only for the top 25. `showcase` is the member's five logged items that the fewest active
-members own, rarest first.
+members, sent only for the top 25. `rarest` is the member's five rarest logged items by the wiki's
+collection log completion rates (share of WikiSync players who have it), rarest first. `showcase` is
+the items they picked with `PUT /showcase`, or `rarest` if they never picked.
+
+## `GET /api/plugin/v1/showcase`, `PUT /api/plugin/v1/showcase` (1.5.0)
+The member's own showcase. `PUT` takes `{ itemIds: [int] }`: up to five items from their collection
+log, in order; an empty list goes back to their rarest. Both answer `{ isPicked, items: [{ name,
+itemId }] }`. 400 with a message for the member if there are too many or one is not in their log.
 
 ## `GET /api/plugin/v1/event-winners`
 The last five finished SOTW/BOTW won by someone still in the clan (an active player record),

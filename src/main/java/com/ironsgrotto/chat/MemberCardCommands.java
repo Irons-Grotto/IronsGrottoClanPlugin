@@ -11,6 +11,7 @@ import com.ironsgrotto.session.AccountSession;
 import java.awt.image.BufferedImage;
 import java.text.NumberFormat;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -18,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.function.IntUnaryOperator;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -37,7 +39,7 @@ import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.Text;
 
 /**
- * {@code !rank}, {@code !wins} and {@code !showcase}. Like RuneLite's
+ * {@code !rank}, {@code !wins}, {@code !showcase} and {@code !rarest}. Like RuneLite's
  * {@code !kc}, nothing is sent with the message: every client that sees one
  * looks the sender up and rewrites its own copy. So only members with the
  * plugin see the answer, and a message from anyone else stays as typed.
@@ -49,6 +51,7 @@ public class MemberCardCommands
 	private static final String RANK = "!rank";
 	private static final String WINS = "!wins";
 	private static final String SHOWCASE = "!showcase";
+	private static final String RAREST = "!rarest";
 	private static final String SEPARATOR = " | ";
 	/** Chat icons sit on one line of text; item sprites are 36x32. */
 	private static final int ICON_WIDTH = 18;
@@ -93,7 +96,8 @@ public class MemberCardCommands
 	{
 		commands.registerCommand(RANK, (message, text) -> answer(message, this::rankMessage));
 		commands.registerCommand(WINS, (message, text) -> answer(message, MemberCardCommands::winsMessage));
-		commands.registerCommand(SHOWCASE, (message, text) -> answer(message, this::showcaseMessage));
+		commands.registerCommand(SHOWCASE, (message, text) -> answer(message, card -> itemsMessage("Showcase:", card.getShowcase())));
+		commands.registerCommand(RAREST, (message, text) -> answer(message, card -> itemsMessage("Rarest:", card.getRarest())));
 	}
 
 	public void shutDown()
@@ -101,6 +105,13 @@ public class MemberCardCommands
 		commands.unregisterCommand(RANK);
 		commands.unregisterCommand(WINS);
 		commands.unregisterCommand(SHOWCASE);
+		commands.unregisterCommand(RAREST);
+		cards.invalidateAll();
+	}
+
+	/** Looks everyone up again on their next command. */
+	public void forgetCards()
+	{
 		cards.invalidateAll();
 	}
 
@@ -125,8 +136,13 @@ public class MemberCardCommands
 			{
 				clientThread.invokeLater(() ->
 				{
-					node.setValue(format.apply(card));
-					client.refreshChat();
+					String value = format.apply(card);
+					// Null: nothing to show, so the message stays as typed.
+					if (value != null)
+					{
+						node.setValue(value);
+						client.refreshChat();
+					}
 				});
 			}
 		}).exceptionally(error ->
@@ -220,20 +236,37 @@ public class MemberCardCommands
 			.build();
 	}
 
-	/** The member's rarest items as a row of icons. */
-	private String showcaseMessage(MemberCard card)
+	@Nullable
+	private String itemsMessage(String label, @Nullable List<MemberCard.Item> items)
 	{
+		return itemsMessage(label, items, itemId -> icons.chatIconIndex(itemIcon(itemId)));
+	}
+
+	/** Each item's icon and name, or null if the server is too old to send them. */
+	@Nullable
+	static String itemsMessage(String label, @Nullable List<MemberCard.Item> items, IntUnaryOperator iconIndex)
+	{
+		if (items == null)
+		{
+			return null;
+		}
+
 		ChatMessageBuilder builder = new ChatMessageBuilder()
 			.append(ChatColorType.NORMAL)
-			.append("Showcase:");
-		if (card.getShowcase().isEmpty())
+			.append(label);
+		if (items.isEmpty())
 		{
 			return builder.append(" nothing logged yet").build();
 		}
-		for (MemberCard.Item item : card.getShowcase())
+		String separator = " ";
+		for (MemberCard.Item item : items)
 		{
-			int icon = icons.chatIconIndex(itemIcon(item.getItemId()));
-			builder.append(" ").img(icon);
+			builder.append(ChatColorType.NORMAL)
+				.append(separator)
+				.img(iconIndex.applyAsInt(item.getItemId()))
+				.append(ChatColorType.HIGHLIGHT)
+				.append(" " + item.getName());
+			separator = ", ";
 		}
 		return builder.build();
 	}
