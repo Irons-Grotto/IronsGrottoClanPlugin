@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,7 @@ import net.runelite.api.Player;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
@@ -173,8 +175,29 @@ public class CharacterSync
 		return player != null && player.getAnimation() == -1 && player.getPoseAnimation() == player.getIdlePoseAnimation();
 	}
 
+	/** What to tell a member who is in a minigame that takes their own gear away, or null. */
+	@Nullable
+	static String minigameRefusal(boolean inLastManStanding, boolean inGauntlet)
+	{
+		if (!inLastManStanding && !inGauntlet)
+		{
+			return null;
+		}
+		return "You can't update your character in " + (inLastManStanding ? "Last Man Standing" : "the Gauntlet")
+			+ ". Try again in your own gear.";
+	}
+
 	private void send(AccountIdentity identity)
 	{
+		// The server refuses the gear these hand out, but can't tell when nothing is worn.
+		String refusal = minigameRefusal(client.getVarbitValue(VarbitID.BR_INGAME) != 0,
+			client.getVarbitValue(VarbitID.PLAYER_IN_GAUNTLET) != 0);
+		if (refusal != null)
+		{
+			onMessage.accept(refusal);
+			return;
+		}
+
 		JsonObject body;
 		try
 		{
