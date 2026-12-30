@@ -8,6 +8,7 @@ import com.ironsgrotto.api.GrottoApiClient;
 import com.ironsgrotto.api.TokenStore;
 import com.ironsgrotto.character.CharacterButton;
 import com.ironsgrotto.character.CharacterSync;
+import com.ironsgrotto.showcase.ShowcaseMenu;
 import com.ironsgrotto.chat.BroadcastPoller;
 import com.ironsgrotto.chat.EventsCommand;
 import com.ironsgrotto.chat.MemberCardCommands;
@@ -173,6 +174,9 @@ public class IronsGrottoPlugin extends Plugin
 	@Inject
 	private CharacterButton characterButton;
 
+	@Inject
+	private ShowcaseMenu showcaseMenu;
+
 
 	private GrottoPanel panel;
 	private NavigationButton navButton;
@@ -242,9 +246,11 @@ public class IronsGrottoPlugin extends Plugin
 		eventBus.register(collectionLogButton);
 		eventBus.register(characterSync);
 		eventBus.register(characterButton);
+		eventBus.register(showcaseMenu);
 		collectionLogSync.setOnMessage(this::say);
 		collectionLogButton.startUp();
 		characterSync.setOnMessage(this::say);
+		showcaseMenu.setOnMessage(this::say);
 		characterButton.startUp();
 		memberCardCommands.startUp();
 		eventsCommand.startUp();
@@ -275,6 +281,7 @@ public class IronsGrottoPlugin extends Plugin
 		eventBus.unregister(collectionLogButton);
 		eventBus.unregister(characterSync);
 		eventBus.unregister(characterButton);
+		eventBus.unregister(showcaseMenu);
 		collectionLogButton.shutDown();
 		characterButton.shutDown();
 		memberCardCommands.shutDown();

@@ -13,6 +13,7 @@ import com.ironsgrotto.api.model.CalendarEntry;
 import com.ironsgrotto.api.model.EventWinner;
 import com.ironsgrotto.api.model.MeResponse;
 import com.ironsgrotto.api.model.MemberCard;
+import com.ironsgrotto.api.model.Showcase;
 import com.ironsgrotto.api.model.Registration;
 import com.ironsgrotto.api.model.TopLoot;
 import com.ironsgrotto.api.model.UpgradePath;
@@ -58,7 +59,7 @@ public class GrottoApiClient
 	 * Sent with every request. The server refuses releases older than its
 	 * minimum with 426, which the plugin shows as "please update".
 	 */
-	public static final String PLUGIN_VERSION = "1.4.0";
+	public static final String PLUGIN_VERSION = "1.5.0";
 
 	private final OkHttpClient http;
 	private final Gson gson;
@@ -176,6 +177,18 @@ public class GrottoApiClient
 		JsonObject body = new JsonObject();
 		body.addProperty("item", itemName);
 		return postAsync(API_PREFIX + "/upgrade-path/hidden", identity, body, Void.class);
+	}
+
+	/** What {@code !showcase} shows for this member. A 404 is an older server. */
+	public CompletableFuture<Showcase> getShowcase(AccountIdentity identity)
+	{
+		return getAsync(API_PREFIX + "/showcase", identity, Showcase.class, null);
+	}
+
+	/** Replaces the member's picks: {@code { itemIds }}, in order. None goes back to their rarest. */
+	public CompletableFuture<Showcase> putShowcase(AccountIdentity identity, JsonObject picks)
+	{
+		return sendAsync("PUT", API_PREFIX + "/showcase", identity, picks, Showcase.class);
 	}
 
 	/** What the chat commands show for a member. Null data for a non-member; a 404 is an older server. */

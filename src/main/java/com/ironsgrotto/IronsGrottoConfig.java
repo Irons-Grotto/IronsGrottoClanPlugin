@@ -90,7 +90,7 @@ public interface IronsGrottoConfig extends Config
 	@ConfigItem(
 		keyName = "chatCommands",
 		name = "Chat commands",
-		description = "Answer !rank, !wins, !showcase and !events in chat for clan members",
+		description = "Answer !rank, !wins, !showcase, !rarest and !events in chat for clan members",
 		section = notificationsSection,
 		position = 2
 	)

@@ -22,8 +22,11 @@ public class MemberCard
 	@Nullable
 	private Integer leaderboardPosition;
 	private int wins;
-	/** Rarest in the clan first. */
+	/** The items they picked, or their rarest if they never have. */
 	private List<Item> showcase = new ArrayList<>();
+	/** Rarest first. Null from a server that does not send it yet. */
+	@Nullable
+	private List<Item> rarest;
 
 	@Data
 	public static class Item
